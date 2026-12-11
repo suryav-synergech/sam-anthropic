@@ -116,7 +116,7 @@ system: |
   For this program, read and leverage the texas-fair-plan-poa-score skill (it
   must not have been read during matching in Steps 2-3).
 
-  Use the input submission JSOn's HardConstraintsResult / HardConstraints as
+  Use the input submission JSON's HardConstraintsResult / HardConstraints as
   input only to the score skill; do NOT recompute hard constraints.
 
   Apply the weighted sum mechanism described and arrive at Score, and have the
