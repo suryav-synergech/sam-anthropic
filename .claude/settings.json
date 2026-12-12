@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python C:/Users/YOUR_USERNAME/.claude/hooks/confirm_pr.py"
+            "command": "python \"$HOME/.claude/hooks/check_pr_workflow.py\""
           }
         ]
       }
