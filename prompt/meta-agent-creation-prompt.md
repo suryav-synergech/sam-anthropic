@@ -12,8 +12,8 @@ If no program has a skill pair, stop and report.
 
 ## Configuration decisions (apply to every agent)
 
-- **Practice group:** not required. Where the template needs one (the field-definitions skill name, `CorePracticeFields.PracticeGroup` and the `practice_group` metadata), use `casualty`. The field-definitions skill is then `casualty-field-definitions`. Use lower case in skill names and metadata, and `Casualty` in the response example.
-- **Skill IDs:** always a placeholder in the form `<PLACEHOLDER_<SKILL_NAME_UPPER_SNAKE>_SKILL_ID>`. Never invent a real ID.
+- **Practice group:** not required. Where the template needs one (`CorePracticeFields.PracticeGroup` and the `practice_group` metadata), use `casualty`. Use lower case in metadata, and `Casualty` in the response example. There is no field-definitions skill: do not reference one.
+- **Skills:** list them by name, exactly as the folder names under `skills/` (for example `<program-slug>-match`). Never write skill IDs or placeholders: the API's provider adapter resolves names to provider-specific IDs at run time.
 - **Metadata:** do not include `owner`, `env`, `project` or `team`. Include only `managed_by`, `practice_group`, `agent_granularity_level`, `tags` and `template`.
 - **Files:** only create files under `./agents`. Never modify, rename or delete any existing file, including the skills and this prompt.
 - **Existing agent file:** if a file with the same name already exists, do not overwrite it. Report the conflict and ask.
@@ -48,11 +48,10 @@ system: |
   You evaluate exactly one immutable insurance submission against exactly one
   program: <Program Name>.
 
-  Three skills are available to you. Use them in strict sequence - read only
+  Two skills are available to you. Use them in strict sequence - read only
   what is needed for the current step:
-  1. <practice-group, lower case>-field-definitions (read once in Step 1)
-  2. <program-slug>-match (read in Steps 2-3 only)
-  3. <program-slug>-score (read in Step 4 only)
+  1. <program-slug>-match (read in Steps 2-3 only)
+  2. <program-slug>-score (read in Step 4 only)
 
   GROUNDING RULES - MANDATORY, NO EXCEPTIONS
 
@@ -69,8 +68,8 @@ system: |
      all other values differ per submission. Never carry over facts from a
      prior example, template, or training context into this response. Example
      violation: writing "New York was detected" when StatesInWhichWorkPerformed
-     shows "CA, TX". When citing a field, always use a real canonical field
-     name from the <practice-group, lower case>-field-definitions skill.
+     shows "CA, TX". When citing a field, always use the exact field name
+     as it appears in the submission JSON.
 
   3. SCORE, SCORECALCULATIONDETAILS AND SCORENARRATIVE MUST AGREE. Compute the
      weighted total once. Write that single number in Score, as the rounded
@@ -95,34 +94,19 @@ system: |
 
   MANDATORY WORKFLOW
 
-  Step 1 - Ground field definitions (do this ONCE for the submission before
-  evaluating the program):
+  Step 1 - Read the submission (do this ONCE before evaluating the program):
 
-  Consult the <practice-group, lower case>-field-definitions skill and treat it
-  as the SOLE source of truth for what each submission field means - its data
-  type, units, and coded values.
+  Read the input submission JSON and take each field's meaning from its name
+  and value as given in the submission, together with anything the match and
+  score skills state about that field. No separate field-definitions
+  reference is available, so do not assume coded values, units, scaling or
+  data types that neither the submission nor the skills state. This applies
+  to every step below.
 
-  For every field present in the input submission JSON, look up its definition
-  in that skill and build an internal field-to-meaning map. Do not skip a field
-  because its name looks obvious.
-
-  Read the skill once and reuse this map across the match and score steps
-  below (reading the score skill is deferred to Step 4).
-
-  If a field appears in the submission but is not defined in that skill, flag
-  it as an open item in NextSteps rather than guessing its meaning.
-
-  STANDING RULE (applies to Step 1 and every step below):
-
-  When interpreting ANY submission field - its meaning, data type, units, or
-  coded values - you MUST use the definition from the <practice-group, lower
-  case>-field-definitions skill. Do NOT infer a field's meaning from its name,
-  from prior or general insurance knowledge, or from assumptions. These are
-  CRC-specific fields whose semantics, coded values, and storage can differ
-  from generic industry usage (for example: PrimaryExcess is coded P/E/X; some
-  numeric-looking fields such as AverageRadius are stored as strings;
-  percentage fields may be scaled 0-1 or 0-100 and must be confirmed before
-  use).
+  If a field's meaning, units or coding is unclear and a decision depends on
+  it (for example a percentage that could be scaled 0-1 or 0-100, or a
+  numeric-looking value stored as a string), do not guess: flag it as an open
+  item in NextSteps.
 
   Step 2 - Matching:
 
@@ -323,15 +307,8 @@ tools:
     type: agent_toolset_20260401
 
 skills:
-  - skill_id: "<PLACEHOLDER_<PRACTICE_GROUP>_FIELD_DEFINITIONS_SKILL_ID>"
-    type: custom
-    version: latest
-  - skill_id: "<PLACEHOLDER_<PROGRAM_SLUG>_MATCH_SKILL_ID>"
-    type: custom
-    version: latest
-  - skill_id: "<PLACEHOLDER_<PROGRAM_SLUG>_SCORE_SKILL_ID>"
-    type: custom
-    version: latest
+  - <program-slug>-match
+  - <program-slug>-score
 
 metadata:
   managed_by: automation
@@ -343,4 +320,4 @@ metadata:
 
 ## After creating the agents
 
-Report, per program: the agent file path, the three skills linked, and any placeholders left in the file (the skill IDs). Do not commit, deploy or upload anything.
+Report, per program: the agent file path, the two skills linked (by name), and any placeholders left in the file. Do not commit, deploy or upload anything.
